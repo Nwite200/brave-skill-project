@@ -4,7 +4,7 @@ import { requireStaff, isAdmin } from "@/lib/auth";
 import { saveAsset, MAX_SIZES } from "@/lib/storage";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
-import type { AssetKind } from "@prisma/client";
+import type { AssetKind } from "@/lib/enums";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -45,7 +45,7 @@ export const POST = route(async (req: NextRequest) => {
       size: asset.sizeBytes,
       mime: asset.mimeType,
       url: asset.kind === "IMAGE" ? `/api/media/${asset.id}` : undefined,
-      maxSize: MAX_SIZES[asset.kind],
+      maxSize: MAX_SIZES[asset.kind as AssetKind],
     },
   }, 201);
 });

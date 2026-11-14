@@ -19,7 +19,7 @@ export type CourseFormValues = {
   requirements?: string | null;
   categoryId: string;
   instructorId?: string | null;
-  level: "BEGINNER" | "INTERMEDIATE" | "ADVANCED";
+  level: string;
   priceNaira: number;
   compareAtNaira: number;
   thumbnailUrl?: string | null;

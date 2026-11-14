@@ -19,7 +19,7 @@ export const GET = route(async (req: NextRequest) => {
     ...(role ? { role: role as never } : {}),
     ...(status === "suspended" ? { status: "SUSPENDED" as const } : status === "active" ? { status: "ACTIVE" as const } : {}),
     ...(search
-      ? { OR: [{ name: { contains: search, mode: "insensitive" as const } }, { email: { contains: search, mode: "insensitive" as const } }] }
+      ? { OR: [{ name: { contains: search } }, { email: { contains: search } }] }
       : {}),
   };
 

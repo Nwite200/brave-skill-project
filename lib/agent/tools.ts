@@ -243,7 +243,7 @@ export async function getLearningProgress(context: AgentToolContext, input: { co
     where: {
       userId: user.id,
       status: { not: "REVOKED" },
-      ...(input.courseTitle ? { course: { title: { contains: input.courseTitle, mode: "insensitive" } } } : {}),
+      ...(input.courseTitle ? { course: { title: { contains: input.courseTitle } } } : {}),
     },
     include: {
       course: {

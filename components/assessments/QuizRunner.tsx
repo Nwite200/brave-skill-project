@@ -23,7 +23,7 @@ type QuizMeta = {
   id: string;
   title: string;
   description: string | null;
-  type: "QUIZ" | "EXAM";
+  type: string;
   passMark: number;
   timeLimitMinutes: number;
   maxAttempts: number;

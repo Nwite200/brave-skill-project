@@ -21,13 +21,13 @@ Learn. Practice. Build.
 | --- | --- |
 | Web | Next.js 15 (App Router), React 19, TypeScript |
 | Styling | Tailwind CSS v4, custom design tokens |
-| Database | PostgreSQL 16 + Prisma ORM (Cloudflare Hyperdrive at the edge) |
+| Database | Cloudflare D1 (SQLite) + Prisma ORM (driver adapter, local SQLite file in dev) |
 | Auth | Role-based sessions (JWT in HTTP-only cookies), bcrypt |
 | Payments | Paystack (NGN) + webhook HMAC validation |
 | Documents | `pdf-lib` certificates and receipts |
 | Media | Cloudflare R2 (S3 API) with authorised streaming; local filesystem fallback |
 | Mobile | Flutter 3 (Android), FLAG_SECURE screen protection |
-| Deployment | Cloudflare Workers (OpenNext), R2, Hyperdrive, DNS |
+| Deployment | Cloudflare Workers (OpenNext), D1, R2, DNS |
 
 ---
 
@@ -49,7 +49,7 @@ cp .env.example .env
 Edit `.env`:
 
 ```env
-DATABASE_URL="postgresql://USER@localhost:5432/braveskill?schema=public"
+DATABASE_URL="file:./dev.db"          # prisma/dev.db — no database server needed
 AUTH_SECRET="<openssl rand -base64 48>"
 NEXT_PUBLIC_SITE_URL="http://localhost:3000"
 ```
@@ -57,10 +57,12 @@ NEXT_PUBLIC_SITE_URL="http://localhost:3000"
 ### 3. Create the schema and seed demo content
 
 ```bash
-createdb braveskill
-npx prisma db push          # or: npx prisma migrate deploy in production
+npx prisma db push          # creates prisma/dev.db (SQLite, same schema as D1)
 npm run db:seed             # demo academy: 5 courses, students, orders, certificates
 ```
+
+Production uses Cloudflare D1. The schema is identical, so the same SQL applies
+to both; see [`docs/CLOUDFLARE.md`](docs/CLOUDFLARE.md) for the D1 commands.
 
 The seed copies short demo videos from `storage/seed/` into private storage and
 generates branded PDF field guides. Re-run it any time to reset demo data.
@@ -120,7 +122,9 @@ Node/VPS fallback: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 | `npm run db:push` | Sync schema without a migration (development) |
 | `npm run db:migrate` | Create a development migration |
 | `npm run db:deploy` | Apply migrations in production |
-| `npm run db:seed` | Seed demo academy data |
+| `npm run db:seed` | Seed demo academy data (local SQLite file) |
+| `npm run db:d1:init` | Apply `prisma/d1/0001_init.sql` to the remote D1 database |
+| `npm run db:d1:seed` | Export the local seed to D1-safe INSERTs and load them |
 | `npm run db:reset` | Reset schema and re-seed (destructive) |
 | `npm run db:backup` | Compressed PostgreSQL backup with retention |
 | `npm run db:restore -- <file>` | Restore a backup (asks for confirmation) |

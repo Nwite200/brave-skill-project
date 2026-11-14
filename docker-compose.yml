@@ -1,27 +1,11 @@
 services:
-  db:
-    image: postgres:16-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: braveskill
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
-      POSTGRES_DB: braveskill
-    volumes:
-      - braveskill-db:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U braveskill"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
   web:
     build: .
     restart: unless-stopped
-    depends_on:
-      db:
-        condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://braveskill:${POSTGRES_PASSWORD:-change-me}@db:5432/braveskill?schema=public
+      # SQLite file inside the mounted volume. Cloudflare D1 is the production
+      # database; this container path is only for self-hosted/offline installs.
+      DATABASE_URL: file:/app/data/dev.db
       AUTH_SECRET: ${AUTH_SECRET}
       NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
       NEXT_PUBLIC_SITE_NAME: Brave Skill
@@ -40,10 +24,11 @@ services:
     ports:
       - "3000:3000"
     volumes:
+      - braveskill-data:/app/data
       - braveskill-storage:/app/storage
       - braveskill-backups:/app/backups
 
 volumes:
-  braveskill-db:
+  braveskill-data:
   braveskill-storage:
   braveskill-backups:

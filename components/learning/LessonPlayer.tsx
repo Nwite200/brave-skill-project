@@ -25,7 +25,7 @@ type Lesson = {
   id: string;
   title: string;
   description: string | null;
-  type: "VIDEO" | "PDF" | "TEXT";
+  type: string;
   durationSeconds: number;
   videoAssetId: string | null;
   pdfAssetId: string | null;

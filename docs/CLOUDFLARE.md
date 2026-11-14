@@ -1,7 +1,8 @@
 # Cloudflare deployment
 
-Brave Skill is structured for **Cloudflare Workers + R2 + Hyperdrive + Cloudflare
-DNS**, with the existing Node/PostgreSQL path retained as a fallback.
+Brave Skill runs entirely on **Cloudflare Workers + D1 + R2 + Cloudflare DNS**.
+The database is Cloudflare D1 (SQLite); local development uses a SQLite file with
+the identical schema.
 
 ```
                     Cloudflare edge
@@ -9,9 +10,8 @@ Browser / Android ────────────────► Worker (Ne
                                         │
                      ┌──────────────────┼───────────────────┐
                      ▼                  ▼                   ▼
-              Hyperdrive ───────► PostgreSQL          R2 (private media)
-              (pooled)             (Neon/Supabase/        videos, PDFs, APK
-                                    RDS/self-hosted)
+                 D1 database         Workers AI         R2 (private media)
+                  (SQLite)            (free tier)        videos, PDFs, APK
                      │
                      └── Resend HTTP API (transactional email)
 ```
@@ -19,7 +19,8 @@ Browser / Android ────────────────► Worker (Ne
 Why this shape:
 
 - **Workers** run the Next.js app close to learners with automatic scaling.
-- **Hyperdrive** pools and accelerates connections to Postgres from the edge.
+- **D1** is Cloudflare's managed SQLite database: no connection pooling, no
+  external host, and the Prisma D1 driver adapter talks to the `DB` binding.
 - **R2** stores course media privately; it is served only through authorised
   API routes, with presigned direct uploads for large videos.
 - **Workers AI** provides the assistant's reasoning on its free daily allocation,
@@ -28,9 +29,9 @@ Why this shape:
 - **Cloudflare DNS/WAF/Access** provide the domain, TLS, rate limiting and an
   extra identity gate for `/admin`.
 
-The Worker uses the Prisma **pg driver adapter** (`@prisma/adapter-pg`) because the
-native query engine cannot run in Workers. `lib/db.ts` switches automatically when
-`CF_WORKER=1`.
+The Worker uses the Prisma **D1 driver adapter** (`@prisma/adapter-d1`) because
+D1 has no TCP endpoint and the native query engine cannot run in Workers.
+`lib/db.ts` switches automatically when `CF_WORKER=1`.
 
 ---
 
@@ -39,7 +40,7 @@ native query engine cannot run in Workers. `lib/db.ts` switches automatically wh
 - Cloudflare account with the `emyphilltech.com.ng` zone
 - **Workers Paid** plan (recommended; the Worker bundle with Prisma/Next exceeds the
   free 3MB limit)
-- PostgreSQL 15+ (Neon, Supabase, RDS, or your existing server)
+- D1 database (created in step 2; no external database server)
 - R2 bucket (media)
 - Resend account (email)
 - Wrangler CLI (installed as a dev dependency)
@@ -53,28 +54,42 @@ npx wrangler whoami
 
 ---
 
-## 2. Database and Hyperdrive
+## 2. D1 database
 
-Create the database and run migrations from your machine or CI using a **direct**
-connection string:
-
-```bash
-export DATABASE_URL="postgresql://user:pass@host:5432/braveskill?sslmode=require"
-npx prisma migrate deploy
-```
-
-Create a Hyperdrive configuration pointing at the same database:
+Create the database and copy the returned `database_id` into `wrangler.jsonc`:
 
 ```bash
-npx wrangler hyperdrive create brave-skill \
-  --connection-string="postgresql://user:pass@host:5432/braveskill?sslmode=require"
+npx wrangler d1 create brave-skill
 ```
 
-Copy the returned connection string (it looks like
-`postgres://...@...hyperdrive...`). It becomes the Worker's `DATABASE_URL`.
+```jsonc
+"d1_databases": [
+  { "binding": "DB", "database_name": "brave-skill", "database_id": "<id>" }
+]
+```
 
-> Hyperdrive requires `nodejs_compat`, which is enabled in `wrangler.jsonc`.
-> Keep the direct URL only in CI/secrets for migrations; never expose it to the browser.
+Apply the schema (`prisma/d1/0001_init.sql` is generated from `prisma/schema.prisma`
+with `prisma migrate diff`):
+
+```bash
+npx wrangler d1 execute brave-skill --remote --file=prisma/d1/0001_init.sql
+```
+
+Seed demo content. The seed runs against a local SQLite file, which is then copied
+to D1 — `wrangler d1 execute` does not run Prisma:
+
+```bash
+DATABASE_URL="file:./dev.db" npx prisma db push
+DATABASE_URL="file:./dev.db" npm run db:seed
+python3 scripts/d1-export.py            # writes a D1-safe INSERT file
+npx wrangler d1 execute brave-skill --remote --file=prisma/d1/seed.sql
+```
+
+> D1 has no interactive transactions: Prisma's `$transaction` runs the statements
+> individually. The payment paths therefore use compare-and-set updates
+> (`updateMany` with a status in the `where` clause) so retries cannot double-credit.
+> `wrangler d1 execute --file` also rejects `unistr()`, which is why the export
+> script writes plain INSERTs instead of using `sqlite3 .dump`.
 
 ---
 
@@ -118,7 +133,6 @@ Worker request-body limit.
 Set secrets (never commit them):
 
 ```bash
-npx wrangler secret put DATABASE_URL          # Hyperdrive connection string
 npx wrangler secret put AUTH_SECRET           # openssl rand -base64 48
 npx wrangler secret put PAYSTACK_PUBLIC_KEY
 npx wrangler secret put PAYSTACK_SECRET_KEY
@@ -185,7 +199,7 @@ secrets:
 
 | Secret | Purpose |
 | --- | --- |
-| `CLOUDFLARE_API_TOKEN` | Workers Scripts:Edit, R2:Edit, Hyperdrive:Edit |
+| `CLOUDFLARE_API_TOKEN` | Workers Scripts:Edit, D1:Edit, R2:Edit |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account |
 | `DATABASE_URL` | Direct Postgres URL for `prisma migrate deploy` |
 
@@ -266,11 +280,13 @@ npx wrangler rollback [deployment-id]
 Database:
 
 ```bash
-pg_dump "$DIRECT_DATABASE_URL" --no-owner --no-privileges | gzip -9 > braveskill-$(date +%F).sql.gz
+npx wrangler d1 export brave-skill --remote --output=braveskill-$(date +%F).sql --no-schema
 ```
 
-- Run nightly from GitHub Actions or a small always-on host (Workers cannot run
-  `pg_dump`).
+- Run nightly from GitHub Actions or a small always-on host; `wrangler` handles
+  the D1 export over the API.
+- `scripts/backup-db.sh` wraps the same command and keeps 30 days of compressed
+  dumps with checksums.
 - Copy dumps to a second provider or an R2 bucket with a separate credential.
 - Test a restore monthly on a staging database.
 
@@ -280,9 +296,8 @@ Media:
   second bucket or provider.
 - Never make the media bucket public; all access is entitlement-checked.
 
-Add a scheduled workflow using `postgres` client and `rclone` if you want this fully
-managed in GitHub. The scripts `scripts/backup-db.sh` remain useful for the Node
-deployment.
+Add a scheduled workflow that runs `scripts/backup-db.sh` and `rclone` if you want
+this fully managed in GitHub.
 
 ---
 
@@ -293,7 +308,7 @@ deployment.
 | Worker request body ~100MB | Large videos use presigned R2 uploads |
 | Worker CPU time | PDF certificates are generated on demand; cache/reuse where possible |
 | Worker bundle size | Requires Workers Paid; avoid adding large SDKs |
-| Postgres connections | Hyperdrive pools; Prisma adapter capped at 5 connections per isolate |
+| D1 concurrency | D1 queues writes per database; keep request handlers short |
 | No local filesystem | `lib/storage.ts` switches to R2 when `R2_*` is configured |
 | Workers AI free quota | The assistant falls back to the grounded engine if quota is exhausted |
 | No SMTP sockets | Email uses Resend's HTTP API (`lib/mail.ts`) |
@@ -309,9 +324,12 @@ npm run cf:build
 npm run cf:preview
 ```
 
-`wrangler dev` runs the Worker locally with Miniflare. If Hyperdrive is not available
-locally, set `DATABASE_URL` in `.dev.vars` to a direct Postgres URL (reachable from
-your machine) for preview only.
+`wrangler dev` runs the Worker locally with Miniflare, which includes a local D1
+instance. Apply `prisma/d1/0001_init.sql` to it once:
+
+```bash
+npx wrangler d1 execute brave-skill --local --file=prisma/d1/0001_init.sql
+```
 
 ---
 
@@ -319,8 +337,8 @@ your machine) for preview only.
 
 | Symptom | Fix |
 | --- | --- |
-| `PrismaClientInitializationError` | Ensure `CF_WORKER=1`, adapter installed, `DATABASE_URL` set to Hyperdrive string |
-| `Database connection failed` | Check Hyperdrive config, database SSL mode, IP allow-list |
+| `PrismaClientInitializationError` | Ensure `CF_WORKER=1`, `@prisma/adapter-d1` installed and the `DB` binding present |
+| `D1_ERROR: no such table` | The schema was not applied: run the `wrangler d1 execute` step in section 2 |
 | Worker 1102 / CPU exceeded | Reduce PDF/report work per request; move heavy exports to a job |
 | Upload 413 | File >100MB through Worker; ensure direct R2 presign path is used |
 | Upload 403 from R2 | CORS missing `PUT` or wrong origin; check API token permissions |

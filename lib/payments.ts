@@ -63,7 +63,27 @@ export async function fulfillOrder(orderId: string, options?: { gatewayReference
         ipAddress: options?.ip ?? order.ipAddress,
       },
     });
-    if (updated.count === 0) return { alreadyPaid: true as const };
+    if (updated.count === 0) {
+      // D1 has no real transactions, so a crash between "mark paid" and
+      // "create enrollment" is possible. A retry repairs that here instead of
+      // leaving a paid order with no access.
+      const existingAfterClaim = await tx.enrollment.findUnique({
+        where: { userId_courseId: { userId: order.userId, courseId: order.courseId } },
+      });
+      if (!existingAfterClaim) {
+        await tx.enrollment.create({
+          data: {
+            userId: order.userId,
+            courseId: order.courseId,
+            pricePaidKobo: order.amountKobo,
+            source: order.gateway,
+            orderId: order.id,
+            lastAccessedAt: now,
+          },
+        });
+      }
+      return { alreadyPaid: true as const };
+    }
 
     const existing = await tx.enrollment.findUnique({
       where: { userId_courseId: { userId: order.userId, courseId: order.courseId } },
@@ -191,8 +211,11 @@ export async function refundOrder(input: {
   const now = new Date();
 
   await db.$transaction(async (tx) => {
-    await tx.order.update({
-      where: { id: order.id },
+    // Claim the refund with a compare-and-set so two admins cannot refund the
+    // same order twice (D1 ignores transactions, so the guard has to be atomic
+    // on its own).
+    const claimed = await tx.order.updateMany({
+      where: { id: order.id, status: "PAID" },
       data: {
         status: "REFUNDED",
         refundedAt: now,
@@ -201,6 +224,7 @@ export async function refundOrder(input: {
         refundedById: input.adminId,
       },
     });
+    if (claimed.count === 0) throw new HttpError("This order has already been refunded.", 409);
     await tx.enrollment.updateMany({
       where: { userId: order.userId, courseId: order.courseId },
       data: { status: "REVOKED" },

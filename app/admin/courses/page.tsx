@@ -20,7 +20,7 @@ export default async function AdminCoursesPage({
 
   const where = {
     ...(!admin ? { instructorId: user.id } : {}),
-    ...(params.q ? { title: { contains: params.q, mode: "insensitive" as const } } : {}),
+    ...(params.q ? { title: { contains: params.q } } : {}),
     ...(params.status === "published" ? { isPublished: true } : params.status === "draft" ? { isPublished: false } : {}),
   };
 

@@ -1,23 +1,31 @@
 import { PrismaClient } from "@prisma/client";
-import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaD1 } from "@prisma/adapter-d1";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { join } from "node:path";
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
 function createClient() {
-  const url = process.env.DATABASE_URL;
-  if (!url) throw new Error("DATABASE_URL is not configured.");
-
-  // Cloudflare Workers cannot use Prisma's native query engine. The pg driver
-  // adapter uses the Cloudflare TCP socket shim (nodejs_compat) and Hyperdrive
-  // when DATABASE_URL points at a Hyperdrive connection string.
+  // Cloudflare Workers: Prisma talks to D1 through the official driver adapter.
+  // D1 is SQLite, so the schema stores roles and statuses as plain strings.
   if (process.env.CF_WORKER === "1") {
+    const { env } = getCloudflareContext();
     return new PrismaClient({
-      adapter: new PrismaPg({ connectionString: url, max: 5 }),
+      adapter: new PrismaD1(env.DB),
       log: ["error"],
     });
   }
 
+  // Node (local development, seeding, scripts): a plain SQLite file.
+  // Prisma resolves `file:` URLs relative to the schema directory when the CLI
+  // runs, but relative to the process CWD at runtime. Normalise so both point
+  // at the same file (prisma/dev.db).
+  const raw = process.env.DATABASE_URL ?? "file:./dev.db";
+  const url = raw.startsWith("file:./")
+    ? `file:${join(process.cwd(), "prisma", raw.slice("file:./".length))}`
+    : raw;
   return new PrismaClient({
+    datasourceUrl: url,
     log: process.env.NODE_ENV === "production" ? ["error"] : ["error", "warn"],
   });
 }
@@ -29,7 +37,7 @@ function getClient(): PrismaClient {
 
 // Create the client lazily, on first use, so importing this module never
 // throws. Next.js imports route modules while collecting page data at build
-// time, when DATABASE_URL may not be set.
+// time, when the database is not reachable.
 export const db = new Proxy({} as PrismaClient, {
   get(_target, prop) {
     const client = getClient();

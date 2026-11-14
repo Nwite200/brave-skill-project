@@ -4,8 +4,8 @@ Target domain: **academy.emyphilltech.com.ng**
 Owner: **Emyphill-Tech Global Solutions Limited**
 
 > **Primary platform: Cloudflare.** See [`CLOUDFLARE.md`](CLOUDFLARE.md) for the
-> Workers + R2 + Hyperdrive deployment. This document covers the equivalent
-> Node/VPS deployment and remains the fallback and local production reference.
+> Workers + D1 + R2 deployment. This document covers a self-hosted Node server
+> running the same app against a SQLite file. It is a fallback, not the target.
 
 ---
 
@@ -15,11 +15,11 @@ Owner: **Emyphill-Tech Global Solutions Limited**
 | --- | --- |
 | Server | Ubuntu 24.04 LTS, 2 vCPU, 4GB RAM, 80GB SSD (grows with video library) |
 | Node.js | 22 LTS |
-| Database | PostgreSQL 16, local or managed (Neon, Supabase, RDS) |
+| Database | SQLite file (same schema as Cloudflare D1), backed up nightly |
 | Reverse proxy | Nginx with Let's Encrypt TLS |
 | Process manager | systemd (or PM2) |
 | Media storage | Encrypted block volume mounted at `/var/www/brave-skill/storage` |
-| Backups | Nightly `pg_dump`, off-site copy, 30-day retention |
+| Backups | Nightly `sqlite3 .backup`, off-site copy, 30-day retention |
 | Monitoring | Uptime check on `/api/health` + error alerting |
 
 The app is a stateful-media, stateless-compute system: you can run multiple app
@@ -32,7 +32,7 @@ instances, but the storage volume must be shared (or moved to S3-compatible stor
 ```bash
 # as a sudo user
 apt update && apt upgrade -y
-apt install -y curl git nginx postgresql postgresql-contrib ufw certbot python3-certbot-nginx
+apt install -y curl git nginx ufw certbot python3-certbot-nginx sqlite3
 
 # Node.js 22
 curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
@@ -44,13 +44,11 @@ ufw allow 'Nginx Full'
 ufw enable
 ```
 
-Create the database and a dedicated user:
+Create the data directory (the schema is applied in step 3 — no database
+server to install):
 
 ```bash
-sudo -u postgres psql
-CREATE USER braveskill WITH PASSWORD 'use-a-long-random-password';
-CREATE DATABASE braveskill OWNER braveskill;
-\q
+mkdir -p /var/www/brave-skill/data
 ```
 
 Create the application user and directory:
@@ -75,7 +73,7 @@ npm ci
 Create `.env` (never commit it):
 
 ```env
-DATABASE_URL="postgresql://braveskill:PASSWORD@localhost:5432/braveskill?schema=public"
+DATABASE_URL="file:/var/www/brave-skill/data/dev.db"
 AUTH_SECRET="<openssl rand -base64 48>"
 NEXT_PUBLIC_SITE_URL="https://academy.emyphilltech.com.ng"
 NEXT_PUBLIC_SITE_NAME="Brave Skill"
@@ -98,7 +96,7 @@ ADMIN_ALERT_EMAILS="owner@emyphilltech.com.ng"
 Apply the schema and build:
 
 ```bash
-npx prisma migrate deploy
+npx prisma db push       # creates the SQLite file and schema
 npm run build:next
 ```
 
@@ -138,7 +136,7 @@ Then create categories and courses from `/admin`.
 ```ini
 [Unit]
 Description=Brave Skill web application
-After=network.target postgresql.service
+After=network.target
 
 [Service]
 Type=simple
@@ -271,14 +269,14 @@ Nightly cron for the app user:
 ```
 
 - Copy backups off the server (object storage or a second host) every night.
-- Test a restore monthly on a staging database:
-  `gunzip -c backups/braveskill-YYYYMMDD-HHMMSS.sql.gz | psql "$DATABASE_URL"`
+- Test a restore monthly on a staging copy:
+  `gunzip -c backups/braveskill-YYYYMMDD-HHMMSS.sql.gz | sqlite3 staging.db`
 - Media is not reproducible from the database: back up `storage/` separately.
 - Recovery procedure:
   1. Provision the server and install dependencies.
   2. Restore the latest database dump into a fresh database.
   3. Restore the storage archive.
-  4. Deploy the matching code revision, run `npx prisma migrate deploy`.
+  4. Deploy the matching code revision, run `npx prisma db push`.
   5. Update `AUTH_SECRET` only if sessions must be invalidated.
   6. Verify `/api/health`, sign in, play a video and download a certificate.
 
@@ -291,7 +289,7 @@ Nightly cron for the app user:
 - Disk alert at 80% (video library growth).
 - `npm audit` and OS security updates monthly.
 - Review Paystack settlements against **Admin → Revenue** monthly.
-- Keep Node, PostgreSQL and dependencies patched in a staging environment first.
+- Keep Node and dependencies patched in a staging environment first.
 
 ---
 

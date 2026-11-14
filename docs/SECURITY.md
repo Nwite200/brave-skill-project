@@ -172,7 +172,7 @@ Useful commands:
 openssl rand -base64 48   # set new AUTH_SECRET, restart the service
 
 # inspect recent security events
-psql "$DATABASE_URL" -c "select \"createdAt\", action, \"entity\", \"entityId\" from \"AuditLog\" order by \"createdAt\" desc limit 50;"
+npx wrangler d1 execute brave-skill --remote --command "select createdAt, action, entity, entityId from AuditLog order by createdAt desc limit 50;"
 ```
 
 ---

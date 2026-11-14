@@ -29,3 +29,5 @@ tsconfig.tsbuildinfo
 .wrangler
 .intro-frames-*
 dev.vars
+prisma/dev.db
+prisma/dev.db-journal

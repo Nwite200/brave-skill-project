@@ -2,7 +2,7 @@
   "name": "brave-skill",
   "version": "1.0.0",
   "private": true,
-  "description": "Brave Skill Skill Acquisition Academy \u2014 learning platform by Emyphill-Tech Global Solutions Limited",
+  "description": "Brave Skill Skill Acquisition Academy — learning platform by Emyphill-Tech Global Solutions Limited",
   "scripts": {
     "dev": "next dev",
     "build": "prisma generate && opennextjs-cloudflare build",
@@ -28,13 +28,16 @@
     "cf:upload": "opennextjs-cloudflare upload",
     "intro:render": "node scripts/render-intro.mjs",
     "build:worker": "npm run build",
-    "build:next": "prisma generate && next build"
+    "build:next": "prisma generate && next build",
+    "db:d1:init": "wrangler d1 execute brave-skill --remote --file=prisma/d1/0001_init.sql",
+    "db:d1:seed": "python3 scripts/d1-export.py && wrangler d1 execute brave-skill --remote --file=prisma/d1/seed.sql",
+    "db:d1:local": "wrangler d1 execute brave-skill --local --file=prisma/d1/0001_init.sql"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
-    "@prisma/adapter-pg": "^6.19.3",
+    "@prisma/adapter-d1": "^6.19.3",
     "@prisma/client": "6.19.3",
     "aws4fetch": "^1.0.20",
     "bcryptjs": "^3.0.2",
@@ -44,8 +47,6 @@
     "lucide-react": "^0.546.0",
     "next": "^15.5.29",
     "pdf-lib": "^1.17.1",
-    "pg": "^8.23.1",
-    "pg-cloudflare": "^1.4.1",
     "qrcode": "^1.5.4",
     "react": "19.1.0",
     "react-dom": "19.1.0",

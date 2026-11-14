@@ -13,7 +13,7 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NEXT_OUTPUT_STANDALONE=1
 # DATABASE_URL is only needed at build time for static rendering of public pages.
-ENV DATABASE_URL="postgresql://placeholder:placeholder@localhost:5432/placeholder"
+ENV DATABASE_URL="file:/tmp/build.db"
 RUN npx prisma generate && npm run build:next
 
 FROM base AS runner
@@ -28,7 +28,7 @@ COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/@prisma ./node_modules/@prisma
 
-RUN mkdir -p /app/storage /app/backups && chown -R nextjs:nodejs /app/storage /app/backups
+RUN mkdir -p /app/storage /app/backups /app/data && chown -R nextjs:nodejs /app/storage /app/backups /app/data
 USER nextjs
 EXPOSE 3000
 ENV PORT=3000 HOSTNAME=0.0.0.0 STORAGE_DIR=/app/storage

@@ -22,9 +22,9 @@ export default async function AdminTransactionsPage({
       ...(params.q
         ? {
             OR: [
-              { reference: { contains: params.q, mode: "insensitive" } },
-              { user: { email: { contains: params.q, mode: "insensitive" } } },
-              { user: { name: { contains: params.q, mode: "insensitive" } } },
+              { reference: { contains: params.q } },
+              { user: { email: { contains: params.q } } },
+              { user: { name: { contains: params.q } } },
             ],
           }
         : {}),

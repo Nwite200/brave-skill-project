@@ -26,7 +26,7 @@ export const GET = route(async (req: NextRequest) => {
   const status = req.nextUrl.searchParams.get("status") || "";
 
   const where = {
-    ...(search ? { OR: [{ title: { contains: search, mode: "insensitive" as const } }, { slug: { contains: search, mode: "insensitive" as const } }] } : {}),
+    ...(search ? { OR: [{ title: { contains: search } }, { slug: { contains: search } }] } : {}),
     ...(status === "published" ? { isPublished: true } : status === "draft" ? { isPublished: false } : {}),
     ...(!isAdmin(user.role) ? { instructorId: user.id } : {}),
   };

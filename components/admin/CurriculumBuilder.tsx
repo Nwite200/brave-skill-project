@@ -22,7 +22,7 @@ import { uploadAsset, uploadLessonVideo } from "@/components/admin/upload";
 type LessonRow = {
   id: string;
   title: string;
-  type: "VIDEO" | "PDF" | "TEXT";
+  type: string;
   durationSeconds: number;
   isPreview: boolean;
   isPublished: boolean;
@@ -47,7 +47,7 @@ type ModuleRow = {
 type QuizRow = {
   id: string;
   title: string;
-  type: "QUIZ" | "EXAM";
+  type: string;
   passMark: number;
   questions: number;
   isPublished: boolean;

@@ -39,9 +39,9 @@ export async function listPublishedCourses(params: {
   if (params.category) where.category = { slug: params.category };
   if (params.search) {
     where.OR = [
-      { title: { contains: params.search, mode: "insensitive" } },
-      { summary: { contains: params.search, mode: "insensitive" } },
-      { description: { contains: params.search, mode: "insensitive" } },
+      { title: { contains: params.search } },
+      { summary: { contains: params.search } },
+      { description: { contains: params.search } },
     ];
   }
   const orderBy: Prisma.CourseOrderByWithRelationInput =

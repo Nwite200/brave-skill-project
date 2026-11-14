@@ -177,7 +177,7 @@ settings, and the main administrator screens. Output: `qa-shots/`.
 npm run build:next && npm start
 
 # 2. In another terminal
-psql -d braveskill -c 'delete from "RateLimitBucket";'   # reset test rate limits
+sqlite3 prisma/dev.db 'delete from "RateLimitBucket";'   # reset test rate limits
 npm run qa:flows
 npm run qa:screens
 ```

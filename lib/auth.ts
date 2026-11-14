@@ -6,7 +6,7 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
-import type { Role } from "@prisma/client";
+import type { Role } from "@/lib/enums";
 
 export const SESSION_COOKIE = "bs_session";
 const SESSION_DAYS = 7;
@@ -33,7 +33,8 @@ export async function verifyPassword(password: string, hash: string) {
 
 export async function createSessionToken(user: {
   id: string;
-  role: Role;
+  // D1 returns the role as a plain string; the union only exists at compile time.
+  role: Role | string;
   tokenVersion: number;
 }) {
   return new SignJWT({ role: user.role, tv: user.tokenVersion })
@@ -102,7 +103,8 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   });
   if (!user || user.status !== "ACTIVE") return null;
   if (user.tokenVersion !== payload.tokenVersion) return null;
-  return user;
+  // D1 stores roles/statuses as plain strings; the unions live in lib/enums.
+  return { ...user, role: user.role as Role, status: user.status as SessionUser["status"] };
 });
 
 export async function requireUser(): Promise<SessionUser> {

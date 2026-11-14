@@ -7,7 +7,7 @@ import { env } from "@/lib/env";
 import { db } from "@/lib/db";
 import { HttpError } from "@/lib/api";
 import { isR2Configured, r2Delete, r2Get, r2Head, r2Put } from "@/lib/r2";
-import type { AssetKind } from "@prisma/client";
+import type { AssetKind } from "@/lib/enums";
 
 const MIME_BY_EXT: Record<string, string> = {
   ".mp4": "video/mp4",

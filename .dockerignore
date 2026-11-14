@@ -1,0 +1,16 @@
+node_modules
+.next
+.open-next
+.wrangler
+.git
+qa-shots
+prisma/dev.db
+prisma/dev.db-journal
+storage
+backups
+*.log
+.env
+.env.*
+!.env.example
+mobile
+docs

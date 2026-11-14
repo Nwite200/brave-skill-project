@@ -11,6 +11,13 @@
   "ai": {
     "binding": "AI"
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "brave-skill",
+      "database_id": "0aed6880-7b61-41f1-8f18-aeffbc9e4222"
+    }
+  ],
   "observability": {
     "enabled": true,
     "head_sampling_rate": 1
@@ -27,10 +34,13 @@
     "AGENT_CF_MODEL": "@cf/meta/llama-3.1-8b-instruct",
     "RESEND_FROM": "Brave Skill <no-reply@academy.emyphilltech.com.ng>"
   },
-  "routes": [
-    {
-      "pattern": "academy.emyphilltech.com.ng",
-      "custom_domain": true
-    }
-  ]
+  // The apex zone emyphilltech.com.ng still points at NS1 nameservers, so this
+  // custom domain cannot be attached yet. Re-enable once the zone is moved to
+  // Cloudflare; until then the Worker serves from brave-skill.<account>.workers.dev.
+  // "routes": [
+  //   {
+  //     "pattern": "academy.emyphilltech.com.ng",
+  //     "custom_domain": true
+  //   }
+  // ]
 }

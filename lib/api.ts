@@ -48,18 +48,26 @@ export async function rateLimit(key: string, limit: number, windowSeconds: numbe
   if (Math.random() < 0.02) {
     await db.rateLimitBucket.deleteMany({ where: { resetAt: { lt: new Date(Date.now() - 86_400_000) } } }).catch(() => {});
   }
-  const rows = await db.$queryRaw<{ count: number; resetAt: Date }[]>`
-    INSERT INTO "RateLimitBucket" ("key", "count", "resetAt")
-    VALUES (${key}, 1, now() + (${windowSeconds} || ' seconds')::interval)
-    ON CONFLICT ("key") DO UPDATE SET
-      "count" = CASE WHEN "RateLimitBucket"."resetAt" < now() THEN 1 ELSE "RateLimitBucket"."count" + 1 END,
-      "resetAt" = CASE WHEN "RateLimitBucket"."resetAt" < now() THEN EXCLUDED."resetAt" ELSE "RateLimitBucket"."resetAt" END
-    RETURNING "count", "resetAt"
-  `;
-  const row = rows[0];
-  const remaining = Math.max(0, limit - Number(row.count));
+
+  // D1 has no `now() + interval` arithmetic, so the window is computed in JS.
+  // Two simultaneous requests can both reset the window; for rate limiting that
+  // is acceptable, and it avoids raw SQL that only Postgres understands.
+  const now = new Date();
+  const resetAt = new Date(now.getTime() + windowSeconds * 1000);
+  const existing = await db.rateLimitBucket.findUnique({ where: { key } });
+  const expired = !existing || existing.resetAt.getTime() <= now.getTime();
+
+  const row = expired
+    ? await db.rateLimitBucket.upsert({
+        where: { key },
+        create: { key, count: 1, resetAt },
+        update: { count: 1, resetAt },
+      })
+    : await db.rateLimitBucket.update({ where: { key }, data: { count: { increment: 1 } } });
+
+  const remaining = Math.max(0, limit - row.count);
   return {
-    allowed: Number(row.count) <= limit,
+    allowed: row.count <= limit,
     remaining,
     resetAt: row.resetAt,
   };

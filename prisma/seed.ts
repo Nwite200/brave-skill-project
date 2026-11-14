@@ -1,5 +1,6 @@
 import "dotenv/config";
-import { PrismaClient, type Role } from "@prisma/client";
+import { PrismaClient } from "@prisma/client";
+import type { Role } from "../lib/enums";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import fs from "fs/promises";

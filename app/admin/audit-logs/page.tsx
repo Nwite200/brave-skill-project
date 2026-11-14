@@ -19,9 +19,9 @@ export default async function AdminAuditLogsPage({
     where: params.q
       ? {
           OR: [
-            { action: { contains: params.q, mode: "insensitive" } },
-            { entity: { contains: params.q, mode: "insensitive" } },
-            { actor: { name: { contains: params.q, mode: "insensitive" } } },
+            { action: { contains: params.q } },
+            { entity: { contains: params.q } },
+            { actor: { name: { contains: params.q } } },
           ],
         }
       : {},

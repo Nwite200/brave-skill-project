@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { formatDate } from "@/lib/format";
+import { AgentAvatar } from "@/components/agent/AgentAvatar";
 import {
-  Bot,
   CheckCircle2,
   CircleDot,
   Loader2,
@@ -222,7 +222,7 @@ export function AgentConsole({
         <div>
           <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-[#455063]">Platform / AI assistant</p>
           <h1 className="mt-1.5 flex items-center gap-2 text-[22px] font-semibold tracking-[-0.03em] text-white">
-            <Bot size={20} className="text-[#C9B8FF]" /> Brave AI Assistant
+            <AgentAvatar size={24} /> Brave AI Assistant
           </h1>
           <p className="mt-1 text-[11.5px] text-[#8492A6]">
             Voice and text agent grounded in live courses, payments, progress and approved knowledge.

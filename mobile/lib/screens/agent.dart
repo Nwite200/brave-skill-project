@@ -206,11 +206,13 @@ class _AgentScreenState extends State<AgentScreen> {
       appBar: AppBar(
         title: Row(
           children: [
-            Container(
-              width: 32,
-              height: 32,
-              decoration: const BoxDecoration(gradient: brandGradient, shape: BoxShape.circle),
-              child: const Icon(Icons.smart_toy_outlined, size: 17, color: Colors.white),
+            ClipOval(
+              child: Image.asset(
+                'assets/images/agent-avatar.png',
+                width: 32,
+                height: 32,
+                fit: BoxFit.cover,
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(

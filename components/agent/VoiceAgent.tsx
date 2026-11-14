@@ -2,18 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  Bot,
   ChevronDown,
   Loader2,
   Mic,
   MicOff,
   Send,
-  Sparkles,
   Square,
   Volume2,
   VolumeX,
   X,
 } from "lucide-react";
+import { AgentAvatar } from "@/components/agent/AgentAvatar";
 
 type Config = {
   enabled: boolean;
@@ -333,8 +332,8 @@ export function VoiceAgent({ offsetClass = "bottom-5" }: { offsetClass?: string 
           onClick={() => setOpen(true)}
           className={`fixed right-4 z-[90] ${offsetClass} group flex items-center gap-2.5 rounded-full border border-[#873BFF]/40 bg-[#0B0D18]/95 py-2 pl-2 pr-4 shadow-[0_20px_50px_-15px_rgba(135,59,255,0.7)] backdrop-blur transition hover:border-[#873BFF]/70 sm:right-5`}
         >
-          <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#873BFF] to-[#1677FF] text-white shadow-[0_0_24px_rgba(135,59,255,.55)]">
-            <Bot size={18} />
+          <span className="relative flex items-center justify-center">
+            <AgentAvatar size={40} />
             <span className="absolute inset-0 animate-pulse-ring rounded-full border border-[#20D9E8]/60" />
             <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#0B0D18] bg-emerald-400" />
           </span>
@@ -356,10 +355,7 @@ export function VoiceAgent({ offsetClass = "bottom-5" }: { offsetClass?: string 
             <div className="pointer-events-none absolute -left-20 bottom-24 h-44 w-44 rounded-full bg-[#20D9E8]/[0.09] blur-[70px]" />
 
             <header className="relative flex items-center gap-3 border-b border-white/[0.07] px-4 py-3.5">
-              <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#873BFF] to-[#1677FF] text-white">
-                <Bot size={18} />
-                <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#07080F] bg-emerald-400" />
-              </span>
+              <AgentAvatar size={40} online />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[12.5px] font-semibold text-white">{config.name}</p>
                 <p className="flex items-center gap-1.5 text-[9px] text-[#7C8AA3]">
@@ -390,9 +386,7 @@ export function VoiceAgent({ offsetClass = "bottom-5" }: { offsetClass?: string 
               {messages.map((message) => (
                 <div key={message.id} className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}>
                   {message.role === "assistant" && (
-                    <span className="mr-2 mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#873BFF]/15 text-[#C9B8FF]">
-                      <Sparkles size={11} />
-                    </span>
+                    <AgentAvatar size={24} className="mr-2 mt-1" />
                   )}
                   <div
                     className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-[11.5px] leading-[1.65] ${
@@ -421,7 +415,7 @@ export function VoiceAgent({ offsetClass = "bottom-5" }: { offsetClass?: string 
 
               {sending && (
                 <div className="flex items-center gap-2 text-[10px] text-[#7C8AA3]">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#873BFF]/15 text-[#C9B8FF]"><Sparkles size={10} /></span>
+                  <AgentAvatar size={24} />
                   <span className="flex gap-1">
                     <span className="h-1 w-1 animate-bounce rounded-full bg-[#C9B8FF]" />
                     <span className="h-1 w-1 animate-bounce rounded-full bg-[#C9B8FF] [animation-delay:120ms]" />

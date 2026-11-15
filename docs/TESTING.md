@@ -2,7 +2,7 @@
 
 ## Test environment
 
-- Web: Next.js 15.5.x (production build), Node 22, PostgreSQL 16
+- Web: Next.js 15.5.x (production build), Node 22, Cloudflare D1 / local SQLite
 - Browser automation: headless Chrome via Puppeteer
 - Mobile: Flutter Android (see `docs/ANDROID.md`)
 

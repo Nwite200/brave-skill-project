@@ -17,9 +17,9 @@ methods.
 | Domain `emyphilltech.com.ng` | Registrar account | Enable registrar lock and auto-renew |
 | DNS records | DNS provider | `A`/`AAAA` for `academy`; email records |
 | Source code | GitHub `Nwite200/brave-skill-project` | Company-owned repository; 2FA enforced |
-| Hosting server | Company cloud/VPS account | Billing in company name |
-| PostgreSQL database | Same server or managed provider | Company billing + admin access |
-| Media storage | Server volume or company object storage | Encrypted; backed up |
+| Cloudflare account (Workers, D1, R2) | Company Cloudflare account | Billing in company name |
+| Cloudflare D1 database | Cloudflare dashboard | Company billing + admin access |
+| Media storage | Cloudflare R2 bucket | Encrypted; backed up |
 | Paystack account | Company business account | KYC in company name, settlement to company bank |
 | Google Play developer account | Company account | $25 registration, company identity |
 | Android signing keystore | Company custody (offline) | Two encrypted backups, password in vault |

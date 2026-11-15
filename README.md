@@ -36,7 +36,7 @@ Learn. Practice. Build.
 ### 1. Requirements
 
 - Node.js 20+ (tested on Node 22)
-- PostgreSQL 15+ (tested on 16)
+- No database server required (local SQLite file, Cloudflare D1 in production)
 - npm
 
 ### 2. Install
@@ -93,7 +93,7 @@ npm run build:next && npm start
 
 | Variable | Purpose |
 | --- | --- |
-| `DATABASE_URL` | PostgreSQL connection string |
+| `DATABASE_URL` | SQLite file URL (`file:./dev.db`); the Worker binds D1 instead |
 | `AUTH_SECRET` | 32+ byte secret for signing sessions (rotating it signs everyone out) |
 | `NEXT_PUBLIC_SITE_URL` | Canonical URL, used in emails, webhooks and certificates |
 | `PAYSTACK_PUBLIC_KEY` / `PAYSTACK_SECRET_KEY` | Paystack API keys |
@@ -126,7 +126,7 @@ Node/VPS fallback: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 | `npm run db:d1:init` | Apply `prisma/d1/0001_init.sql` to the remote D1 database |
 | `npm run db:d1:seed` | Export the local seed to D1-safe INSERTs and load them |
 | `npm run db:reset` | Reset schema and re-seed (destructive) |
-| `npm run db:backup` | Compressed PostgreSQL backup with retention |
+| `npm run db:backup` | Compressed SQLite/D1 backup with retention |
 | `npm run db:restore -- <file>` | Restore a backup (asks for confirmation) |
 | `npm run cf:build` | Alias for the Worker build (used by CI and Workers Builds) |
 | `npm run build:worker` | OpenNext Worker build body |

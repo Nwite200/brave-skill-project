@@ -8,7 +8,7 @@
 
 ## 1. Executive summary
 
-The platform already has a working LMS core: role-based authentication, PostgreSQL
+The platform already has a working LMS core: role-based authentication, D1/SQLite
 data model, course/category/module/lesson management, Paystack checkout with
 server-side fulfilment, protected media, quizzes/exams, progress, certificates,
 admin analytics, AI assistant, Cloudflare R2 storage and a Flutter app.

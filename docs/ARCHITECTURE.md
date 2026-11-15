@@ -3,7 +3,8 @@
 ## Overview
 
 Brave Skill is a single Next.js application that serves four surfaces from one
-codebase and one PostgreSQL database:
+codebase and one SQLite-compatible database (Cloudflare D1 in production, a local
+SQLite file in development):
 
 1. **Public marketing website** — server-rendered, SEO-indexed, cached with ISR.
 2. **Student portal** — authenticated, dynamic, personalised.
@@ -14,14 +15,14 @@ codebase and one PostgreSQL database:
 Browser / Flutter
         │  HTTPS
         ▼
-   Next.js (Node runtime)
+   Next.js (Node locally; Cloudflare Workers via OpenNext in production)
    ├── React Server Components (public, dashboard, admin)
    ├── Route handlers /api/*   (auth, payments, learning, admin, media)
    ├── Middleware              (session + role gate)
    └── Prisma ORM
         │
-        ├── PostgreSQL          (all business data)
-        └── Private storage     (videos, PDFs, APK)
+        ├── Cloudflare D1       (all business data; SQLite)
+        └── Private storage     (videos, PDFs, APK; R2 in production)
 ```
 
 Paystack communicates with `/api/payments/webhook`; Paystack also hosts the card
@@ -156,11 +157,11 @@ app on the next catalogue load — no app update required.
 
 ## Scaling notes
 
-- The app is stateless apart from local media; run multiple instances behind a load
-  balancer after moving media to object storage.
-- Enable PostgreSQL connection pooling (PgBouncer or Prisma Accelerate) for >100
-  concurrent learners.
-- Rate limiting is database-backed and works across instances; swap to Redis for
-  high traffic.
+- The app is stateless in production; the Worker scales horizontally and D1 handles
+  concurrent reads across edge locations.
+- D1 is a single-writer database; batch writes and keep long transactions out of hot
+  paths (the checkout fulfilment path already claims rows with `updateMany`).
+- Rate limiting is database-backed and works across instances; swap to a Durable
+  Object or Redis for very high traffic.
 - Reports are generated on demand; move to a queue for very large datasets.
 - Add a CDN in front of `/api/media` only with signed URLs — never public buckets.

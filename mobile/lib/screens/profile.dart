@@ -34,6 +34,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     setState(() => _bioBusy = true);
     final lock = BiometricLock.instance;
     final ok = value ? await lock.enable() : await lock.disable();
+    if (ok && value) await Api.instance.ensureDeviceToken();
+    if (ok && !value) await Api.instance.forgetDeviceToken();
     if (!mounted) return;
     setState(() => _bioBusy = false);
     if (ok) {

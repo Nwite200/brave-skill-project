@@ -174,13 +174,29 @@ Payments policy before each submission, as rules evolve.
 
 ---
 
-## 6b. Biometric app lock (free)
+## 6b. Fingerprint / biometric sign-in (free)
 
 The app uses `local_auth` to call **Android's own BiometricPrompt / device
-credential**. This is an on-device operating-system API: there is no fingerprint
-service subscription, no external API key and no per-user cost. Enrolment and
-verification happen entirely on the phone; Brave Skill never receives fingerprint
-data. Users can enable or disable the lock from Profile.
+credential** on the phone. This is an on-device operating-system API: there is no
+fingerprint service subscription, no external API key and no per-user cost. Enrolment
+and verification happen entirely on the phone; Brave Skill never receives fingerprint
+data.
+
+Two related features use it:
+
+1. **App lock** — the student can require their fingerprint to open the app on launch
+   and after 30 seconds in the background. It falls back to the device PIN/pattern.
+2. **Fingerprint sign-in** — after a normal password login, the app stores a revocable
+   device token in Android Keystore-backed secure storage (`flutter_secure_storage`).
+   The login screen then offers **Sign in with fingerprint**, which asks Android to
+   verify the biometric before exchanging the token for a session. Tokens are stored
+   as SHA-256 hashes server-side, expire after 180 days, and are revoked on sign-out,
+   when the toggle is turned off, or when the password changes.
+
+Students can enable or disable both from the post-login prompt or
+**Profile → Fingerprint unlock**. Run `flutter pub get` after pulling, then rebuild the
+APK so the new secure-storage plugin is included. No Gradle or Play Console changes are
+needed beyond the existing `USE_BIOMETRIC` permission.
 
 ## 7. Permissions
 

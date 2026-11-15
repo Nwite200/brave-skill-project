@@ -75,6 +75,14 @@ with `prisma migrate diff`):
 npx wrangler d1 execute brave-skill --remote --file=prisma/d1/0001_init.sql
 ```
 
+> **Existing databases:** `0001_init.sql` now includes the passkey and mobile-device
+> tables. If D1 was created before fingerprint sign-in, apply the additive migration
+> once (it is safe to re-run):
+>
+> ```bash
+> npx wrangler d1 execute brave-skill --remote --file=prisma/d1/0002_passkeys.sql
+> ```
+
 Seed demo content. The seed runs against a local SQLite file, which is then copied
 to D1 — `wrangler d1 execute` does not run Prisma:
 

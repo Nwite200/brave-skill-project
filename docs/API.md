@@ -23,6 +23,15 @@ Errors use the shape:
 | POST | `/auth/logout` | user | Clear the session |
 | POST | `/auth/forgot-password` | — | Email a reset link (generic response) |
 | POST | `/auth/reset-password` | — | Consume a reset token and set a new password |
+| POST | `/auth/passkey/register/options` | user | Begin adding a fingerprint/passkey to the account |
+| POST | `/auth/passkey/register/verify` | user | Verify the attestation and store the public key |
+| POST | `/auth/passkey/login/options` | — | Challenge for fingerprint / Face ID sign-in |
+| POST | `/auth/passkey/login/verify` | — | Verify the assertion and start a session |
+| GET | `/auth/passkey` | user | List the account's passkeys |
+| DELETE | `/auth/passkey/{id}` | user | Remove one passkey |
+| POST | `/auth/device` | user | Enrol this Android device; returns a one-time token |
+| POST | `/auth/device/login` | — | Exchange a device token for a session after local biometrics |
+| DELETE | `/auth/device` | — | Revoke a device token (sign-out) |
 
 Login body:
 
@@ -35,6 +44,20 @@ Login response:
 ```json
 { "ok": true, "redirect": "/dashboard", "role": "STUDENT" }
 ```
+
+### Free fingerprint / passkey sign-in
+
+These endpoints use the browser's built-in **WebAuthn** support (fingerprint, Face ID,
+Windows Hello, screen lock). No third-party fingerprint service, API key or
+subscription is involved; the private key never leaves the device. The relying-party
+ID and origin are derived from the request host, so passkeys work on `localhost`, the
+`workers.dev` preview and the custom domain without extra configuration.
+
+The Android app calls `POST /auth/device` after a password login, stores the returned
+token in Keystore-backed secure storage, and exchanges it at
+`POST /auth/device/login` after Android's own BiometricPrompt succeeds. Tokens are
+SHA-256 hashed at rest, expire after 180 days, and are revoked by sign-out, by
+disabling fingerprint unlock, or by changing the password (`tokenVersion`).
 
 Registration body:
 

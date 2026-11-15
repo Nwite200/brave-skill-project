@@ -12,6 +12,7 @@ Learn. Practice. Build.
 - **Brave AI Assistant (free)** — voice and text agent grounded in the live catalogue, payments, progress and approved knowledge. Uses Cloudflare Workers AI's free allocation or the built-in grounded engine; browser/device speech is free. Includes human escalation and an admin console.
 - **Media security** — videos, PDFs and APKs live outside `public/`, streamed only after an entitlement check, with HTTP Range support.
 - **Android app** — Flutter client in [`mobile/`](mobile/README.md) sharing the same API, ready to build as an APK or Android App Bundle.
+- **Free fingerprint & biometric sign-in** — browser-native WebAuthn passkeys on the website and Android BiometricPrompt sign-in in the app. No paid fingerprint service, API key or per-user cost.
 
 ---
 
@@ -22,7 +23,7 @@ Learn. Practice. Build.
 | Web | Next.js 15 (App Router), React 19, TypeScript |
 | Styling | Tailwind CSS v4, custom design tokens |
 | Database | Cloudflare D1 (SQLite) + Prisma ORM (driver adapter, local SQLite file in dev) |
-| Auth | Role-based sessions (JWT in HTTP-only cookies), bcrypt |
+| Auth | Role-based sessions (JWT in HTTP-only cookies), bcrypt, free WebAuthn passkeys |
 | Payments | Paystack (NGN) + webhook HMAC validation |
 | Documents | `pdf-lib` certificates and receipts |
 | Media | Cloudflare R2 (S3 API) with authorised streaming; local filesystem fallback |

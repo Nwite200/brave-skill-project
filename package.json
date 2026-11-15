@@ -39,6 +39,8 @@
   "dependencies": {
     "@prisma/adapter-d1": "^6.19.3",
     "@prisma/client": "6.19.3",
+    "@simplewebauthn/browser": "^14.0.0",
+    "@simplewebauthn/server": "^14.1.0",
     "aws4fetch": "^1.0.20",
     "bcryptjs": "^3.0.2",
     "clsx": "^2.1.1",

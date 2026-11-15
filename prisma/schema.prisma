@@ -43,6 +43,8 @@ model User {
   createdCoupons     Coupon[]
   contactMessages    ContactMessage[]
   passwordTokens     PasswordResetToken[]
+  passkeys           Passkey[]
+  mobileDevices      MobileDevice[]
   agentConversations AgentConversation[]
   supportTickets     SupportTicket[]
   reviews            Review[]
@@ -508,6 +510,45 @@ model RateLimitBucket {
   key     String   @id
   count   Int      @default(0)
   resetAt DateTime
+}
+
+/// A WebAuthn / passkey credential. The private key never leaves the user's
+/// device; only the public key needed to verify assertions is stored here.
+model Passkey {
+  id           String    @id @default(cuid())
+  userId       String
+  credentialId String    @unique
+  publicKey    String
+  counter      Int       @default(0)
+  transports   String?
+  deviceType   String?
+  backedUp     Boolean   @default(false)
+  label        String?
+  createdAt    DateTime  @default(now())
+  lastUsedAt   DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// A long-lived, revocable token that lets the Android app sign in with the
+/// device biometric after the normal password login. Only the SHA-256 hash is
+/// stored, so a database leak cannot be replayed against the API.
+model MobileDevice {
+  id           String    @id @default(cuid())
+  userId       String
+  tokenHash    String    @unique
+  tokenVersion Int       @default(0)
+  label        String?
+  platform     String?
+  createdAt    DateTime  @default(now())
+  expiresAt    DateTime
+  lastUsedAt   DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model AgentConversation {

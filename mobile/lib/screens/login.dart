@@ -19,7 +19,19 @@ class _LoginScreenState extends State<LoginScreen> {
   final _password = TextEditingController();
   bool _busy = false;
   bool _obscure = true;
+  bool _biometricReady = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkBiometric();
+  }
+
+  Future<void> _checkBiometric() async {
+    final ready = BiometricLock.instance.enabled && Api.instance.hasBiometricLogin;
+    if (mounted) setState(() => _biometricReady = ready);
+  }
 
   @override
   void dispose() {
@@ -51,6 +63,39 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// Signs in with the stored, revocable device token after the phone confirms
+  /// the student's fingerprint / face.
+  Future<void> _biometricSubmit() async {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final ok = await BiometricLock.instance.authenticateForLogin();
+    if (!ok) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = 'Fingerprint not recognised. Try again, or sign in with your password.';
+        });
+      }
+      return;
+    }
+    try {
+      await Api.instance.loginWithBiometric();
+      if (!mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const ShellScreen()), (route) => false);
+    } on ApiException catch (error) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = error.message;
+        });
+        await _checkBiometric();
+      }
+    }
+  }
+
   /// One-time offer to turn on fingerprint unlock after the first sign-in.
   Future<void> _offerBiometric() async {
     final lock = BiometricLock.instance;
@@ -72,7 +117,10 @@ class _LoginScreenState extends State<LoginScreen> {
         ],
       ),
     );
-    if (accept == true) await lock.enable();
+    if (accept == true) {
+      await lock.enable();
+      if (lock.enabled) await Api.instance.ensureDeviceToken();
+    }
   }
 
   @override
@@ -153,6 +201,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(height: 4),
                 PrimaryButton(label: 'Sign in', loading: _busy, icon: Icons.arrow_forward, onPressed: _submit),
+                if (_biometricReady) ...[
+                  const SizedBox(height: 12),
+                  GhostButton(
+                    label: 'Sign in with fingerprint',
+                    icon: Icons.fingerprint,
+                    onPressed: _busy ? null : _biometricSubmit,
+                  ),
+                ],
                 const SizedBox(height: 22),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,

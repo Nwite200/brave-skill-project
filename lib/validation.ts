@@ -23,6 +23,27 @@ export const loginSchema = z.object({
   next: z.string().max(300).optional(),
 });
 
+export const passkeyLoginOptionsSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Enter a valid email address").max(190).optional().or(z.literal("")),
+  next: z.string().max(300).optional(),
+});
+
+export const passkeyResponseSchema = z.object({
+  // The assertion/attestation object is verified cryptographically by
+  // SimpleWebAuthn, so shape validation happens there.
+  response: z.any(),
+  next: z.string().max(300).optional(),
+});
+
+export const deviceTokenSchema = z.object({
+  label: z.string().trim().max(80).optional().or(z.literal("")),
+  platform: z.string().trim().max(40).optional().or(z.literal("")),
+});
+
+export const deviceLoginSchema = z.object({
+  token: z.string().min(20, "Missing device credential").max(200),
+});
+
 export const forgotPasswordSchema = z.object({ email });
 export const resetPasswordSchema = z.object({
   token: z.string().min(20),

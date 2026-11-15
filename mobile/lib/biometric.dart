@@ -94,6 +94,11 @@ class BiometricLock extends ChangeNotifier {
     return true;
   }
 
+  /// Prompts for the device biometric during a fresh sign-in. The API call that
+  /// follows is only made when this returns true.
+  Future<bool> authenticateForLogin() =>
+      _authenticate('Sign in to Brave Skill Academy with your fingerprint');
+
   /// Prompts for the biometric and unlocks the app on success.
   Future<bool> unlock() async {
     if (!_enabled) return true;
@@ -108,6 +113,15 @@ class BiometricLock extends ChangeNotifier {
   void lock() {
     if (_enabled && !_locked) {
       _locked = true;
+      notifyListeners();
+    }
+  }
+
+  /// Marks the app unlocked after the student proved identity another way
+  /// (a fresh password login or a successful fingerprint sign-in).
+  void markUnlocked() {
+    if (_locked) {
+      _locked = false;
       notifyListeners();
     }
   }

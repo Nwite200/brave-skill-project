@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDate, maskEmail } from "@/lib/format";
 import { ProfileForm, PasswordForm } from "@/components/student/SettingsForms";
+import { PasskeyManager } from "@/components/student/PasskeyManager";
 import { ReferralCard } from "@/components/student/ReferralCard";
 
 export const metadata: Metadata = { title: "Account settings" };
@@ -15,6 +16,11 @@ export default async function SettingsPage() {
   const profile = await db.user.findUnique({
     where: { id: user.id },
     select: { name: true, email: true, phone: true, headline: true, bio: true, createdAt: true, lastLoginAt: true, emailVerified: true },
+  });
+  const passkeys = await db.passkey.findMany({
+    where: { userId: user.id },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, label: true, deviceType: true, createdAt: true, lastUsedAt: true },
   });
 
   return (
@@ -52,6 +58,15 @@ export default async function SettingsPage() {
           }}
         />
         <PasswordForm />
+        <PasskeyManager
+          initial={passkeys.map((passkey) => ({
+            id: passkey.id,
+            label: passkey.label,
+            deviceType: passkey.deviceType,
+            createdLabel: formatDate(passkey.createdAt),
+            lastUsedLabel: passkey.lastUsedAt ? formatDate(passkey.lastUsedAt) : null,
+          }))}
+        />
         <ReferralCard />
 
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/[0.07] bg-[#0B0E18] p-5">

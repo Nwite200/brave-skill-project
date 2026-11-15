@@ -14,6 +14,16 @@ behind them, and the operational practices required to keep the academy safe.
 - Changing a password or resetting it increments `tokenVersion`, invalidating all
   other sessions.
 - Login is rate-limited per IP and per email to slow credential stuffing.
+- **Passkeys / WebAuthn (free):** students can sign in with the fingerprint, Face ID,
+  Windows Hello or screen lock already on their device. Only the public key is stored;
+  the private key never leaves the authenticator. Challenges are short-lived signed
+  cookies, user verification is required, and the RP ID/origin are derived from the
+  request host. Registration and removal are audit-logged.
+- **Android biometric sign-in:** after a password login the app stores a revocable
+  device token in Android Keystore-backed secure storage. It is exchanged for a normal
+  session only after the OS BiometricPrompt succeeds. Only the SHA-256 hash is stored,
+  tokens expire after 180 days, are capped per account, and are revoked by sign-out,
+  by disabling fingerprint unlock, or by a password change via `tokenVersion`.
 - There is no public signup for privileged roles. Staff accounts are created by an
   administrator.
 
